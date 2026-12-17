@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chaundoo Card Grader</title>
+<meta name="claude:search" content="A card pre-grading bench: load a front and back photo of a trading card and it measures centering, edge and corner whitening, print spots, scratches and creases. It shows the flattened card with draggable border lines and a slab-style label of projected PSA, Beckett and CGC grades. Also called a centering tool, pre-grader or grade estimator, with a log for blind tests against real slabs.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Inter+Tight:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <div>
+      <h1>Chaundoo Card Grader</h1>
+      <p class="sub">Measure centering and wear from two photos, then see what PSA, Beckett and CGC would likely give it. An estimate to decide what's worth grading, not an official grade.</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-grade" aria-selected="true" data-view="grade">Grade</button>
+      <button role="tab" id="tab-log" aria-selected="false" data-view="log">Log &amp; calibrate</button>
+      <button role="tab" id="tab-help" aria-selected="false" data-view="help">Photo guide</button>
+    </nav>
+  </div>
+  <div class="wrap loaders" id="loaders">
+    <label class="drop" for="file-front"><img class="thumb" id="thumb-front" alt=""><span><b>Front photo</b><small id="name-front">Tap to take or choose</small></span><input type="file" id="file-front" accept="image/*" capture="environment"></label>
+    <label class="drop" for="file-back"><img class="thumb" id="thumb-back" alt=""><span><b>Back photo</b><small id="name-back">Optional, but back whitening matters</small></span><input type="file" id="file-back" accept="image/*" capture="environment"></label>
+    <label class="f" for="era">Card era / border
+      <select id="era"></select>
+    </label>
+    <button id="run">Grade it</button>
+  </div>
+</header>
+
+<main>
+  <section class="band" id="view-grade" style="padding-top:12px">
+    <div class="wrap bench">
+      <div class="panel">
+        <div class="viewbar">
+          <div class="seg" id="side-seg"><button aria-pressed="true" data-side="front">Front</button><button aria-pressed="false" data-side="back">Back</button></div>
+          <div class="seg" id="mode-seg"><button aria-pressed="true" data-mode="card">Measured card</button><button aria-pressed="false" data-mode="photo">Fix corners</button></div>
+        </div>
+        <div class="stage" id="stage"><canvas id="cv" width="750" height="1048" aria-label="Flattened card with measured borders"></canvas><div class="busy" id="busy" hidden>Measuring…</div></div>
+        <p class="hint" id="hint">Drag any red border line onto the art/frame edge to correct it. Circles mark corners (green clean, red worn), ticks mark edge whitening, rings mark spots and scratches.</p>
+        <div class="row" style="margin-top:10px">
+          <button class="ghost" id="reset-lines">Reset lines</button>
+          <button class="ghost" id="apply-corners" hidden>Use these corners</button>
+        </div>
+      </div>
+      <div>
+        <div class="slab" aria-live="polite">
+          <div class="lab"><strong id="card-title">Projected grade</strong><span id="conf" class="conf">–</span></div>
+          <div class="grades" id="grades"></div>
+          <div class="subs" id="subs"></div>
+        </div>
+        <div class="panel cent">
+          <h3>Centering</h3>
+          <div id="centering"></div>
+          <ul class="notes" id="notes"></ul>
+        </div>
+        <div class="panel cent">
+          <h3>Save this result</h3>
+          <div class="row" style="margin-top:8px">
+            <label class="f" for="log-name">Card<input type="text" id="log-name" placeholder="e.g. Neo Discovery Umbreon 13/75"></label>
+            <label class="f" for="log-mode">Type<select id="log-mode"><option value="raw">Raw card I might grade</option><option value="blind">Blind test on a graded slab</option></select></label>
+            <button id="save">Save</button>
+          </div>
+          <p class="hint" id="save-msg"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="view-log" hidden>
+    <div class="wrap">
+      <h2>Log &amp; calibrate</h2>
+      <p class="sub">Blind test: photograph a slab, drag the corners onto the card inside it, save as a blind test, and only then look at the label and enter the real grade. Every entry with a real grade tunes the estimates.</p>
+      <div class="stat" id="stats"></div>
+      <div class="row"><button id="apply-cal">Apply suggested calibration</button><button class="ghost" id="clear-cal">Clear calibration</button></div>
+      <p class="hint" id="cal-msg"></p>
+      <div class="scroll panel" style="margin-top:12px"><table><thead><tr><th>Card</th><th>Type</th><th>Front</th><th>PSA</th><th>BGS</th><th>CGC</th><th>Real grade</th></tr></thead><tbody id="log-rows"></tbody></table></div>
+      <h3 style="margin-top:20px">Back up or move your log</h3>
+      <p class="hint">Copy this text somewhere safe (Notes, Drive), or paste a saved log here and press Import.</p>
+      <textarea id="log-json" rows="5" style="margin-top:8px"></textarea>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="copy-log">Copy</button><button class="ghost" id="import-log">Import</button></div>
+    </div>
+  </section>
+
+  <section class="band" id="view-help" hidden>
+    <div class="wrap">
+      <h2>Getting an accurate read</h2>
+      <ul class="tips">
+        <li><b>Straight down, flat card.</b> Your 3D-printed rig is ideal. Angled shots are corrected, but every degree costs accuracy.</li>
+        <li><b>Out of the sleeve.</b> Sleeves and top-loaders add glare and a second edge the tool can lock onto.</li>
+        <li><b>Dark, plain background</b> (black mat or dark plate). The tool finds the card by contrast; white cards on white desks fail.</li>
+        <li><b>Step back and zoom 2×.</b> The wide lens bends straight edges; the tool warns when it sees curved edges.</li>
+        <li><b>Fill the frame.</b> 900+ px across the card gives about ±1 point of centering accuracy.</li>
+        <li><b>Soft, even light, no flash.</b> Glare hides scratches and fakes whitening.</li>
+        <li><b>Surface needs an angled-light look too.</b> Scratches and dents in the artwork only show with light skimming across the card; the tool only inspects the flat-colour borders automatically.</li>
+        <li><b>Slabs:</b> use Fix corners and drag the four dots onto the card itself, not the plastic.</li>
+        <li><b>Full art / borderless:</b> graders measure the frame lines, so drag the four lines onto the frame you want measured.</li>
+        <li><b>Japanese cards</b> have thin borders, so one pixel moves the ratio more. Use your sharpest photo.</li>
+      </ul>
+      <h3 style="margin-top:18px">Centering limits used</h3>
+      <div class="scroll panel" style="margin-top:8px"><table id="std-table"></table></div>
+      <p class="hint">Front / back: the worse side's share allowed (60 means 60/40 or better). From PSA, Beckett and CGC published scales, checked Dec 2026. CGC 9.5 is not published and is interpolated.</p>
+    </div>
+  </section>
+</main>
+<footer class="band"><div class="wrap">Runs entirely in your browser; photos never leave your phone. Grades are estimates; corner, edge and surface limits were tuned on test images and get better as you log real slabs.</div></footer>
+
+<script src="js/standards.js"></script>
+<script src="js/grader-core.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
